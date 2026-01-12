@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - Mae Loyal</title>
+    <script>
+        // Check authentication - only redirect if NOT logged in
+        (function() {
+            // Set flag to prevent multiple checks
+            if (window.profileAuthCheckDone) return;
+            window.profileAuthCheckDone = true;
+            
+            // Wait for page to load, then check auth
+            setTimeout(() => {
+                checkProfileAuth();
+            }, 300);
+            
+            function checkProfileAuth() {
+                // Check if user just logged out - don't redirect
+                if (window.justLoggedOut) {
+                    return; // Allow page to load, will be handled by profile.js
+                }
+                
+                // Check with Supabase if available
+                if (typeof supabase !== 'undefined' && supabase) {
+                    supabase.auth.getSession().then(({ data: { session } }) => {
+                        if (!session || !session.user) {
+                            // No session - redirect to login ONCE
+                            if (!window.location.href.includes('login.html') && !window.profileRedirected) {
+                                window.profileRedirected = true;
+                                window.location.replace('login.html');
+                            }
+                        }
+                        // Has session - allow page to load (don't redirect)
+                    }).catch(() => {
+                        // Error - check localStorage
+                        checkLocalStorageForProfile();
+                    });
+                } else {
+                    // Supabase not ready - check localStorage
+                    checkLocalStorageForProfile();
+                }
+            }
+            
+            function checkLocalStorageForProfile() {
+                try {
+                    const projectRef = 'sdknihhietwdfzzdxteg';
+                    const sessionKey = `sb-${projectRef}-auth-token`;
+                    const token = localStorage.getItem(sessionKey);
+                    
+                    let hasValidSession = false;
+                    
+                    if (token) {
+                        try {
+                            const parsed = JSON.parse(token);
+                            if (parsed && parsed.access_token) {
+                                const expiresAt = parsed.expires_at || parsed.expires_at_seconds;
+                                const now = Math.floor(Date.now() / 1000);
+                                if (!expiresAt || expiresAt > now) {
+                                    hasValidSession = true;
+                                }
+                            }
+                        } catch(e) {}
+                    }
+                    
+                    // If no valid session, redirect to login ONCE
+                    if (!hasValidSession && !window.location.href.includes('login.html') && !window.profileRedirected) {
+                        window.profileRedirected = true;
+                        window.location.replace('login.html');
+                    }
+                } catch(e) {
+                    // Error - redirect to login ONCE
+                    if (!window.location.href.includes('login.html') && !window.profileRedirected) {
+                        window.profileRedirected = true;
+                        window.location.replace('login.html');
+                    }
+                }
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Dancing+Script:wght@400;500;600;700&family=Great+Vibes&display=swap" rel="stylesheet">
+    <style>
+        body { opacity: 1; } /* Make sure body is visible */
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">Mae Loyal</a>
+            <ul class="nav-menu">
+                <li><a href="index.html#collections">Koleksiyonlar</a></li>
+                <li><a href="fall-winter.html">Fall/Winter 25/26</a></li>
+                <li><a href="bridal.html">BRIDAL COLLECTION</a></li>
+                <li><a href="#custom">Kişiselleştirme Özellikli Ürünler</a></li>
+            </ul>
+            <div class="nav-icons">
+                <button class="icon-btn" aria-label="Search">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                </button>
+                <button class="icon-btn account-btn" aria-label="Account">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </button>
+                <button class="icon-btn cart-btn" aria-label="Cart">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="9" cy="21" r="1"></circle>
+                        <circle cx="20" cy="21" r="1"></circle>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                    </svg>
+                    <span class="cart-count">0</span>
+                </button>
+                <button class="mobile-menu-toggle" aria-label="Menu">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Profile Section -->
+    <section class="profile-section">
+        <div class="container">
+            <h1 class="profile-title">My Profile</h1>
+            
+            <div class="profile-container">
+                <div class="profile-sidebar">
+                    <div class="profile-menu">
+                        <a href="#profile" class="profile-menu-item active" data-tab="profile">Profile</a>
+                        <a href="#orders" class="profile-menu-item" data-tab="orders">Orders</a>
+                        <a href="#settings" class="profile-menu-item" data-tab="settings">Settings</a>
+                    </div>
+                    <button class="btn-logout" onclick="handleLogout()">Logout</button>
+                </div>
+
+                <div class="profile-content">
+                    <!-- Profile Tab -->
+                    <div id="profile-tab" class="profile-tab active">
+                        <div class="profile-overview">
+                            <div class="profile-header">
+                                <div class="profile-avatar">
+                                    <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                        <circle cx="12" cy="7" r="4"></circle>
+                                    </svg>
+                                </div>
+                                <div class="profile-info-header">
+                                    <h2 id="profileDisplayName">Loading...</h2>
+                                    <p id="profileDisplayEmail">Loading...</p>
+                                    <p class="member-since">Member since <span id="memberSince">2024</span></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="profile-stats">
+                            <div class="stat-card">
+                                <div class="stat-value" id="totalOrders">0</div>
+                                <div class="stat-label">Total Orders</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-value" id="totalSpent">0 TL</div>
+                                <div class="stat-label">Total Spent</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-value" id="pendingOrders">0</div>
+                                <div class="stat-label">Pending Orders</div>
+                            </div>
+                        </div>
+
+                        <h3 class="section-title">Personal Information</h3>
+                        <form id="profileForm" class="profile-form">
+                            <div class="form-group">
+                                <label for="profileFullName">Full Name</label>
+                                <input type="text" id="profileFullName" name="fullName" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="profileEmail">Email</label>
+                                <input type="email" id="profileEmail" name="email" required readonly>
+                            </div>
+                            <div class="form-group">
+                                <label for="profilePhone">Phone</label>
+                                <input type="tel" id="profilePhone" name="phone" placeholder="+90 5XX XXX XX XX">
+                            </div>
+                            <div id="profileError" class="error-message" style="display: none;"></div>
+                            <div id="profileSuccess" class="success-message" style="display: none;"></div>
+                            <button type="submit" class="btn-auth">Save Changes</button>
+                        </form>
+                    </div>
+
+                    <!-- Orders Tab -->
+                    <div id="orders-tab" class="profile-tab">
+                        <h2>My Orders</h2>
+                        <div id="ordersList" class="orders-list">
+                            <div class="loading-state">Loading orders...</div>
+                        </div>
+                    </div>
+
+                    <!-- Settings Tab -->
+                    <div id="settings-tab" class="profile-tab">
+                        <h2>Account Settings</h2>
+                        <div class="settings-section">
+                            <h3>Change Password</h3>
+                            <form id="passwordForm" class="profile-form">
+                                <div class="form-group">
+                                    <label for="currentPassword">Current Password</label>
+                                    <input type="password" id="currentPassword" name="currentPassword" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="newPassword">New Password</label>
+                                    <input type="password" id="newPassword" name="newPassword" required minlength="6">
+                                </div>
+                                <div class="form-group">
+                                    <label for="confirmNewPassword">Confirm New Password</label>
+                                    <input type="password" id="confirmNewPassword" name="confirmNewPassword" required>
+                                </div>
+                                <div id="passwordError" class="error-message" style="display: none;"></div>
+                                <div id="passwordSuccess" class="success-message" style="display: none;"></div>
+                                <button type="submit" class="btn-auth">Update Password</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-column">
+                    <h3>Hakkımızda</h3>
+                    <p>Mae Loyal, 2024 yılında kurulmuş, konfor, zarafet ve lüksü bir araya getiren bir ev giyim markasıdır.</p>
+                </div>
+                <div class="footer-column">
+                    <h3>Bilgi</h3>
+                    <ul>
+                        <li><a href="#about">Hakkımızda</a></li>
+                        <li><a href="#shipping">Kargolama ve İade</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>Politikalar</h3>
+                    <ul>
+                        <li><a href="#distance-sales">Mesafeli Satış Sözleşmesi</a></li>
+                        <li><a href="#privacy">Gizlilik / Güvenlik Politikası</a></li>
+                        <li><a href="#personal-data">Kişisel Veriler Politikası</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 Mae Loyal. Tüm hakları saklıdır.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <script>
+        // Initialize Supabase immediately after SDK loads
+        const SUPABASE_URL = 'https://sdknihhietwdfzzdxteg.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNka25paGhpZXR3ZGZ6emR4dGVnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ4NTg3MTgsImV4cCI6MjA4MDQzNDcxOH0.kAnwkYABncH_V2HtEABfxrRDaiKBjTXsH7YmyqdFhO0';
+        window.supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    </script>
+    <script src="supabase-init.js"></script>
+    <script src="config.js"></script>
+    <script src="auth.js"></script>
+    <script src="profile.js"></script>
+    <script src="script.js"></script>
+    <script>
+        // Logout handler
+        async function handleLogout() {
+            try {
+                // Set logout flag immediately to prevent any redirects
+                window.justLoggedOut = true;
+                
+                // Show loading state
+                const logoutBtn = document.querySelector('.btn-logout');
+                if (logoutBtn) {
+                    logoutBtn.disabled = true;
+                    logoutBtn.textContent = 'Logging out...';
+                }
+                
+                // Clear all session data from localStorage first
+                try {
+                    const projectRef = 'sdknihhietwdfzzdxteg';
+                    const sessionKey = `sb-${projectRef}-auth-token`;
+                    localStorage.removeItem(sessionKey);
+                    
+                    // Clear any other Supabase auth keys
+                    const keys = Object.keys(localStorage);
+                    keys.forEach(key => {
+                        if (key.includes('sb-') && (key.includes('auth') || key.includes('token'))) {
+                            localStorage.removeItem(key);
+                        }
+                    });
+                } catch(e) {
+                    console.error('Error clearing localStorage:', e);
+                }
+                
+                // Call signOut
+                if (auth && auth.signOut) {
+                    await auth.signOut();
+                } else {
+                    // Fallback: sign out directly
+                    if (supabase) {
+                        await supabase.auth.signOut();
+                    }
+                    // Redirect to login with flag
+                    window.justLoggedOut = true;
+                    window.location.replace('login.html');
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+                // Force redirect even on error
+                window.justLoggedOut = true;
+                
+                // Clear localStorage
+                try {
+                    const keys = Object.keys(localStorage);
+                    keys.forEach(key => {
+                        if (key.includes('sb-') && (key.includes('auth') || key.includes('token'))) {
+                            localStorage.removeItem(key);
+                        }
+                    });
+                } catch(e) {}
+                
+                window.location.replace('login.html');
+            }
+        }
+    </script>
+</body>
+</html>
+

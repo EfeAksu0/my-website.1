@@ -1,0 +1,27 @@
+SIMPLE TEXT VERSION (if HTML doesn't work):
+
+SUBJECT:
+Verify Your Email - Your Code is {{ .Token }}
+
+BODY (Plain Text):
+Welcome to Mae Loyal!
+
+Thank you for signing up. Please use the verification code below to confirm your email address:
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    YOUR VERIFICATION CODE: {{ .Token }}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Enter this 8-digit code on the verification page to complete your registration.
+
+This code will expire in 1 hour.
+
+If you prefer, you can also verify by clicking this link:
+{{ .ConfirmationURL }}
+
+If you didn't create an account with Mae Loyal, please ignore this email.
+
+© 2024 Mae Loyal. All rights reserved.
+

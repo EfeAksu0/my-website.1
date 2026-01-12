@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Mae Loyal</title>
+    <script>
+        // Simple auth check for register page - only redirect if logged in
+        (function() {
+            // If user just logged out, show register page
+            if (window.justLoggedOut) {
+                window.justLoggedOut = false;
+                return; // Show register page
+            }
+            
+            // Prevent multiple checks
+            if (window.registerAuthCheckDone) return;
+            window.registerAuthCheckDone = true;
+            
+            // Wait for Supabase to be ready, then check
+            function checkAuth() {
+                // Check if user just logged out
+                if (window.justLoggedOut) {
+                    return; // Show register page
+                }
+                
+                // Wait for Supabase
+                if (typeof supabase === 'undefined' || !supabase) {
+                    // Supabase not ready yet, wait a bit
+                    setTimeout(checkAuth, 200);
+                    return;
+                }
+                
+                // Check session with Supabase
+                supabase.auth.getSession().then(({ data: { session } }) => {
+                    // If just logged out, don't redirect
+                    if (window.justLoggedOut) {
+                        return;
+                    }
+                    
+                    // If has valid session, redirect to profile (only once)
+                    if (session && session.user) {
+                        if (!window.registerRedirected && !window.location.href.includes('profile.html')) {
+                            window.registerRedirected = true;
+                            window.location.replace('profile.html');
+                        }
+                    }
+                    // No session - register page stays visible (no redirect)
+                }).catch(() => {
+                    // Error - allow register page to show
+                });
+            }
+            
+            // Start checking after a short delay (longer delay to allow page to render)
+            setTimeout(checkAuth, 1000);
+        })();
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Dancing+Script:wght@400;500;600;700&family=Great+Vibes&display=swap" rel="stylesheet">
+    <style>
+        body { opacity: 1; } /* Make sure body is visible immediately */
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">Mae Loyal</a>
+            <ul class="nav-menu">
+                <li><a href="index.html#collections">Koleksiyonlar</a></li>
+                <li><a href="fall-winter.html">Fall/Winter 25/26</a></li>
+                <li><a href="bridal.html">BRIDAL COLLECTION</a></li>
+                <li><a href="#custom">Kişiselleştirme Özellikli Ürünler</a></li>
+            </ul>
+            <div class="nav-icons">
+                <button class="icon-btn" aria-label="Search">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                </button>
+                <button class="icon-btn account-btn" aria-label="Account">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </button>
+                <button class="icon-btn cart-btn" aria-label="Cart">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="9" cy="21" r="1"></circle>
+                        <circle cx="20" cy="21" r="1"></circle>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                    </svg>
+                    <span class="cart-count">0</span>
+                </button>
+                <button class="mobile-menu-toggle" aria-label="Menu">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Register Section -->
+    <section class="auth-section">
+        <div class="auth-container">
+            <div class="auth-card">
+                <h1 class="auth-title">Create Account</h1>
+                <p class="auth-subtitle">Join Mae Loyal today</p>
+                
+                <form id="registerForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="fullName">Full Name</label>
+                        <input type="text" id="fullName" name="fullName" required placeholder="John Doe">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" name="email" required placeholder="your@email.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" required placeholder="Minimum 6 characters" minlength="6">
+                        <small class="form-hint">Password must be at least 6 characters</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm Password</label>
+                        <input type="password" id="confirmPassword" name="confirmPassword" required placeholder="Confirm your password">
+                    </div>
+
+                    <div class="form-options">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="terms" required>
+                            <span>I agree to the <a href="#terms">Terms & Conditions</a></span>
+                        </label>
+                    </div>
+
+                    <div id="errorMessage" class="error-message" style="display: none;"></div>
+                    <div id="successMessage" class="success-message" style="display: none;"></div>
+
+                    <button type="submit" class="btn-auth">Create Account</button>
+                </form>
+
+                <div class="auth-divider">
+                    <span>or</span>
+                </div>
+
+                <p class="auth-switch">
+                    Already have an account? <a href="login.html">Sign in</a>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-column">
+                    <h3>Hakkımızda</h3>
+                    <p>Mae Loyal, 2024 yılında kurulmuş, konfor, zarafet ve lüksü bir araya getiren bir ev giyim markasıdır.</p>
+                    <div class="contact-info">
+                        <p><strong>Email:</strong> info@maeloyal.com</p>
+                        <p><strong>WhatsApp:</strong> 0505 196 82 47</p>
+                    </div>
+                </div>
+                <div class="footer-column">
+                    <h3>Bilgi</h3>
+                    <ul>
+                        <li><a href="#about">Hakkımızda</a></li>
+                        <li><a href="#shipping">Kargolama ve İade</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>Politikalar</h3>
+                    <ul>
+                        <li><a href="#distance-sales">Mesafeli Satış Sözleşmesi</a></li>
+                        <li><a href="#privacy">Gizlilik / Güvenlik Politikası</a></li>
+                        <li><a href="#personal-data">Kişisel Veriler Politikası</a></li>
+                        <li><a href="#shipping">Kargolama ve İade</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 Mae Loyal. Tüm hakları saklıdır.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <script>
+        // Initialize Supabase immediately after SDK loads
+        const SUPABASE_URL = 'https://sdknihhietwdfzzdxteg.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNka25paGhpZXR3ZGZ6emR4dGVnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ4NTg3MTgsImV4cCI6MjA4MDQzNDcxOH0.kAnwkYABncH_V2HtEABfxrRDaiKBjTXsH7YmyqdFhO0';
+        window.supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    </script>
+    <script src="supabase-init.js"></script>
+    <script src="config.js"></script>
+    <script src="auth.js"></script>
+    <script src="register.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
+
