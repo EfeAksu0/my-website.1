@@ -1,2 +1,2 @@
 # my-website.1
-Production AI-powered trading journal SaaS built with Next.js 14, TypeScript, PostgreSQL, Prisma, Google Gemini API, and Stripe ($400+ ARR) — https://medysa.com
+My first time trying somethıng :)
